@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>News Analytics Dashboard</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050a14;
+      --panel: #0d1f38cc;
+      --accent: #00f5c4;
+      --accent2: #7b61ff;
+      --accent3: #ff6b6b;
+      --accent4: #ffd166;
+      --text: #e0f0ff;
+      --muted: #4a6a8a;
+      --border: rgba(0, 245, 196, 0.12)
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden
+    }
+
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(0, 245, 196, 0.04)1px, transparent 1px), linear-gradient(90deg, rgba(0, 245, 196, 0.04)1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gs 20s linear infinite
+    }
+
+    @keyframes gs {
+      to {
+        background-position: 48px 48px
+      }
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: .15;
+      animation: of 12s ease-in-out infinite alternate
+    }
+
+    .o1 {
+      width: 500px;
+      height: 500px;
+      background: var(--accent2);
+      top: -100px;
+      left: -100px
+    }
+
+    .o2 {
+      width: 400px;
+      height: 400px;
+      background: var(--accent);
+      bottom: -80px;
+      right: -80px;
+      animation-delay: -4s
+    }
+
+    .o3 {
+      width: 280px;
+      height: 280px;
+      background: var(--accent3);
+      top: 40%;
+      left: 50%;
+      animation-delay: -8s
+    }
+
+    @keyframes of {
+      from {
+        transform: translate(0, 0) scale(1)
+      }
+
+      to {
+        transform: translate(40px, 30px) scale(1.1)
+      }
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 20px
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      margin-bottom: 20px;
+      background: rgba(10, 22, 40, .75);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      backdrop-filter: blur(12px)
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -.02em
+    }
+
+    .logo-text span {
+      color: var(--accent)
+    }
+
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .65rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: .12em
+    }
+
+    .pulse {
+      width: 7px;
+      height: 7px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: p 1.5s ease-in-out infinite
+    }
+
+    @keyframes p {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(0, 245, 196, .7)
+      }
+
+      50% {
+        box-shadow: 0 0 0 7px rgba(0, 245, 196, 0)
+      }
+    }
+
+    .btn {
+      padding: 7px 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 245, 196, .3);
+      background: rgba(0, 245, 196, .08);
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: .68rem;
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .05em
+    }
+
+    .btn:hover {
+      background: rgba(0, 245, 196, .16)
+    }
+
+    .hero {
+      margin-bottom: 20px;
+      position: relative
+    }
+
+    #heroCanvas {
+      width: 100%;
+      height: 180px;
+      display: block;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 245, 196, .1)
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      pointer-events: none;
+      padding: 0 32px
+    }
+
+    .hstat .val {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent
+    }
+
+    .hstat .lbl {
+      font-size: .58rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      margin-top: 3px;
+      text-align: center
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(0, 245, 196, .1);
+      border-radius: 14px;
+      padding: 18px;
+      backdrop-filter: blur(8px);
+      transition: border-color .3s;
+      position: relative;
+      overflow: hidden
+    }
+
+    .panel:hover {
+      border-color: rgba(0, 245, 196, .22)
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0;
+      transition: opacity .3s
+    }
+
+    .panel:hover::before {
+      opacity: 1
+    }
+
+    .ptitle {
+      font-family: 'Syne', sans-serif;
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0
+    }
+
+    .dot.p {
+      background: var(--accent2)
+    }
+
+    .dot.r {
+      background: var(--accent3)
+    }
+
+    .dot.y {
+      background: var(--accent4)
+    }
+
+    .scroll {
+      max-height: 320px;
+      overflow-y: auto
+    }
+
+    .scroll::-webkit-scrollbar {
+      width: 3px
+    }
+
+    .scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 245, 196, .2);
+      border-radius: 2px
+    }
+
+    .titem {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, .04);
+      animation: fu .4s ease both
+    }
+
+    .titem:last-child {
+      border-bottom: none
+    }
+
+    @keyframes fu {
+      from {
+        opacity: 0;
+        transform: translateY(10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .trank {
+      font-size: .58rem;
+      color: var(--muted);
+      width: 16px;
+      text-align: right;
+      flex-shrink: 0
+    }
+
+    .tbwrap {
+      flex: 1;
+      min-width: 0
+    }
+
+    .tlabel {
+      font-size: .68rem;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .tbar {
+      height: 3px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 6px rgba(0, 245, 196, .35);
+      transition: width 1s cubic-bezier(.16, 1, .3, 1)
+    }
+
+    .tscore {
+      font-size: .64rem;
+      color: var(--accent);
+      font-weight: 700;
+      flex-shrink: 0;
+      width: 34px;
+      text-align: right
+    }
+
+    .catcard {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid rgba(255, 255, 255, .05);
+      transition: all .2s;
+      margin-bottom: 8px;
+      cursor: default;
+      animation: fu .4s ease both
+    }
+
+    .catcard:hover {
+      background: rgba(0, 245, 196, .04);
+      border-color: rgba(0, 245, 196, .18);
+      transform: translateY(-1px)
+    }
+
+    .catcard:last-child {
+      margin-bottom: 0
+    }
+
+    .catname {
+      font-family: 'Syne', sans-serif;
+      font-size: .76rem;
+      font-weight: 700;
+      margin-bottom: 6px
+    }
+
+    .catbar-bg {
+      height: 3px;
+      background: rgba(255, 255, 255, .06);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 6px 0
+    }
+
+    .catbar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.2s cubic-bezier(.16, 1, .3, 1)
+    }
+
+    .catmeta {
+      font-size: .58rem;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .kw-tag {
+      background: rgba(0, 245, 196, .07);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: .56rem
+    }
+
+    .hl {
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, .04);
+      font-size: .64rem;
+      line-height: 1.5;
+      color: var(--text);
+      animation: fu .4s ease both
+    }
+
+    .hl:last-child {
+      border-bottom: none
+    }
+
+    .cat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px
+    }
+
+    .ctab {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, .08);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .04em
+    }
+
+    .ctab.active {
+      border-color: rgba(0, 245, 196, .4);
+      background: rgba(0, 245, 196, .1);
+      color: var(--accent)
+    }
+
+    .cube-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 160px;
+      perspective: 500px
+    }
+
+    .cube {
+      width: 70px;
+      height: 70px;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: sc 10s linear infinite
+    }
+
+    @keyframes sc {
+      from {
+        transform: rotateX(18deg) rotateY(0)
+      }
+
+      to {
+        transform: rotateX(18deg) rotateY(360deg)
+      }
+    }
+
+    .face {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border: 1px solid rgba(0, 245, 196, .35);
+      background: rgba(0, 245, 196, .04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .55rem;
+      color: var(--accent);
+      letter-spacing: .08em
+    }
+
+    .front {
+      transform: translateZ(35px)
+    }
+
+    .back {
+      transform: rotateY(180deg) translateZ(35px)
+    }
+
+    .left {
+      transform: rotateY(-90deg) translateZ(35px)
+    }
+
+    .right {
+      transform: rotateY(90deg) translateZ(35px)
+    }
+
+    .top {
+      transform: rotateX(90deg) translateZ(35px)
+    }
+
+    .bottom {
+      transform: rotateX(-90deg) translateZ(35px)
+    }
+
+    .spark-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, .04)
+    }
+
+    .spark-row:last-child {
+      border-bottom: none
+    }
+
+    .spark-lbl {
+      font-size: .64rem;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .spark-score {
+      font-size: .64rem;
+      color: var(--accent);
+      width: 36px;
+      text-align: right;
+      flex-shrink: 0
+    }
+
+    canvas.chart {
+      width: 100%;
+      display: block
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: .68rem;
+      text-align: center;
+      padding: 24px 0
+    }
+
+    @media(max-width:780px) {
+      .grid2 {
+        grid-template-columns: 1fr
+      }
+
+      .hero-overlay {
+        flex-direction: column;
+        gap: 6px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-scene">
+    <div class="bg-grid"></div>
+    <div class="orb o1"></div>
+    <div class="orb o2"></div>
+    <div class="orb o3"></div>
+  </div>
+
+  <div class="shell">
+    <header>
+      <div class="logo">
+        <svg width="38" height="38" viewBox="0 0 44 44" fill="none">
+          <polygon points="22,4 40,14 40,30 22,40 4,30 4,14" stroke="#00f5c4" stroke-width="1.5"
+            fill="rgba(0,245,196,0.06)" />
+          <polygon points="22,10 34,17 34,27 22,34 10,27 10,17" stroke="#7b61ff" stroke-width="1"
+            fill="rgba(123,97,255,0.06)" />
+          <circle cx="22" cy="22" r="4" fill="#00f5c4" opacity=".8" />
+        </svg>
+        <div>
+          <div class="logo-text">News<span>Analytics</span></div>
+          <div style="font-size:.55rem;color:var(--muted);letter-spacing:.1em;margin-top:2px">DATA INTELLIGENCE PLATFORM
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <div class="live">
+          <div class="pulse"></div>LIVE FEED
+        </div>
+        <button class="btn" id="refreshBtn" onclick="fetchAll()">↻ REFRESH</button>
+      </div>
+    </header>
+
+    <div class="hero">
+      <canvas id="heroCanvas" height="180"></canvas>
+      <div class="hero-overlay">
+        <div class="hstat">
+          <div class="val" id="sTotal">—</div>
+          <div class="lbl">Total Articles</div>
+        </div>
+        <div class="hstat">
+          <div class="val" id="sTrends">—</div>
+          <div class="lbl">Trending Topics</div>
+        </div>
+        <div class="hstat">
+          <div class="val" id="sCats">—</div>
+          <div class="lbl">Categories</div>
+        </div>
+        <div class="hstat">
+          <div class="val" id="sTopW">—</div>
+          <div class="lbl">Top Weight</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="ptitle"><span class="dot"></span>Trending Keywords</div>
+        <div class="scroll" id="trendsEl">
+          <div class="empty">Loading…</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ptitle"><span class="dot p"></span>Category Insights</div>
+        <div class="scroll" id="insightsEl">
+          <div class="empty">Loading…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="ptitle"><span class="dot y"></span>Weight Distribution</div>
+        <canvas class="chart" id="barChart" height="180"></canvas>
+      </div>
+      <div class="panel">
+        <div class="ptitle"><span class="dot r"></span>Headlines</div>
+        <div class="cat-tabs" id="catTabs"></div>
+        <div class="scroll" id="headlinesEl">
+          <div class="empty">Select a category</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="ptitle"><span class="dot p"></span>Category Volume</div>
+        <div style="display:flex;gap:14px">
+          <div class="cube-wrap" style="flex:0 0 120px">
+            <div class="cube">
+              <div class="face front">DATA</div>
+              <div class="face back">NEWS</div>
+              <div class="face left">LIVE</div>
+              <div class="face right">FEED</div>
+              <div class="face top">AI</div>
+              <div class="face bottom">ML</div>
+            </div>
+          </div>
+          <div style="flex:1;padding-top:8px" id="catSparkEl">
+            <div class="empty">Loading…</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ptitle"><span class="dot"></span>Top Trend Breakdown</div>
+        <canvas class="chart" id="trendBar" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ── CONFIG — change this to your server URL ── */
+    const API = 'http://localhost:8000';
+
+    const COLORS = ['#00f5c4', '#7b61ff', '#ff6b6b', '#ffd166', '#06d6a0', '#ef476f', '#118ab2', '#c77dff'];
+
+    /* ── HERO PARTICLES ── */
+    const hc = document.getElementById('heroCanvas');
+    const hx = hc.getContext('2d');
+    let pts = [];
+    function resize() { hc.width = hc.offsetWidth; hc.height = hc.offsetHeight; }
+    function initPts() {
+      pts = [];
+      const n = Math.floor(hc.width / 20);
+      for (let i = 0; i < n; i++) pts.push({
+        x: Math.random() * hc.width, y: Math.random() * hc.height,
+        vx: (Math.random() - .5) * .45, vy: (Math.random() - .5) * .45,
+        r: Math.random() * 1.8 + .8,
+        c: Math.random() > .5 ? '#00f5c4' : '#7b61ff',
+        a: Math.random() * .5 + .2
+      });
+    }
+    function animH() {
+      hx.clearRect(0, 0, hc.width, hc.height);
+      for (let i = 0; i < pts.length; i++)
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 90) { hx.strokeStyle = `rgba(0,245,196,${.1 * (1 - d / 90)})`; hx.lineWidth = .7; hx.beginPath(); hx.moveTo(pts[i].x, pts[i].y); hx.lineTo(pts[j].x, pts[j].y); hx.stroke(); }
+        }
+      pts.forEach(p => {
+        hx.beginPath(); hx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        hx.fillStyle = p.c; hx.globalAlpha = p.a; hx.fill(); hx.globalAlpha = 1;
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > hc.width) p.vx *= -1;
+        if (p.y < 0 || p.y > hc.height) p.vy *= -1;
+      });
+      requestAnimationFrame(animH);
+    }
+    resize(); initPts(); animH();
+    window.addEventListener('resize', () => { resize(); initPts(); });
+
+    /* ── BAR CANVAS ── */
+    function drawBarChart(canvasId, items, labelKey, valKey) {
+      const cv = document.getElementById(canvasId);
+      cv.width = cv.offsetWidth; cv.height = 180;
+      const ctx = cv.getContext('2d');
+      if (!items || !items.length) return;
+      const max = Math.max(...items.map(d => d[valKey] || 0));
+      const W = cv.width, H = cv.height, padB = 28, top10 = items.slice(0, 10);
+      const bw = (W - 32) / top10.length;
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i <= 4; i++) {
+        const y = (H - padB) - (i / 4) * (H - padB - 6);
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(W - 16, y); ctx.stroke();
+      }
+      top10.forEach((d, i) => {
+        const val = d[valKey] || 0, h = max ? (val / max * (H - padB - 8)) : 0;
+        const x = 16 + i * bw + bw * .15, w = bw * .7, y = H - padB - h;
+        const g = ctx.createLinearGradient(0, y, 0, H - padB);
+        g.addColorStop(0, COLORS[i % COLORS.length]); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        const r = Math.min(4, w / 2, h / 2 || 4);
+        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, H - padB);
+        ctx.lineTo(x, H - padB); ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+        ctx.shadowColor = COLORS[i % COLORS.length]; ctx.shadowBlur = 7; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(74,106,138,.85)'; ctx.font = '8px Space Mono';
+        ctx.textAlign = 'center';
+        ctx.fillText((d[labelKey] || '').substring(0, 7), x + w / 2, H - padB + 13);
+      });
+    }
+
+    /* ── RENDER TRENDS
+       Format: { "Category": [["keyword", score], ...], ... }
+    ── */
+    function renderTrends(data) {
+      const el = document.getElementById('trendsEl');
+      const all = [];
+      Object.entries(data).forEach(([cat, arr]) => {
+        if (Array.isArray(arr)) arr.forEach(([kw, sc]) => all.push({ kw, sc, cat }));
+      });
+      all.sort((a, b) => b.sc - a.sc);
+      const top = all.slice(0, 25);
+      if (!top.length) { el.innerHTML = '<div class="empty">No data</div>'; return; }
+      const max = top[0].sc;
+      document.getElementById('sTrends').textContent = top.length;
+      document.getElementById('sTopW').textContent = max.toFixed(2);
+      el.innerHTML = top.map(({ kw, sc, cat }, i) => `
+    <div class="titem" style="animation-delay:${i * .03}s">
+      <div class="trank">${i + 1}</div>
+      <div class="tbwrap">
+        <div class="tlabel">${kw} <span style="font-size:.52rem;color:var(--muted)">[${cat}]</span></div>
+        <div class="tbar" style="width:${Math.max(4, sc / max * 100)}%"></div>
+      </div>
+      <div class="tscore">${sc.toFixed(2)}</div>
+    </div>`).join('');
+      drawBarChart('barChart', top.slice(0, 10).map(d => ({ kw: d.kw, sc: d.sc })), 'kw', 'sc');
+    }
+
+    /* ── RENDER INSIGHTS
+       Format: { "Category": { keywords: [["kw", n], ...], headlines: ["...", ...] }, ... }
+    ── */
+    let insightData = {};
+    function renderInsights(data) {
+      insightData = data;
+      const el = document.getElementById('insightsEl');
+      const entries = Object.entries(data);
+      if (!entries.length) { el.innerHTML = '<div class="empty">No data</div>'; return; }
+
+      const scored = entries.map(([cat, info], i) => {
+        const kws = info.keywords || [];
+        const total = kws.reduce((s, [, n]) => s + n, 0);
+        return { cat, info, total, color: COLORS[i % COLORS.length] };
+      }).sort((a, b) => b.total - a.total);
+
+      const maxTotal = scored[0]?.total || 1;
+      document.getElementById('sCats').textContent = scored.length;
+      const totalArts = scored.reduce((s, d) => s + (d.info.headlines?.length || 0), 0);
+      document.getElementById('sTotal').textContent = totalArts || scored.length;
+
+      el.innerHTML = scored.map(({ cat, info, total, color }, i) => {
+        const kws = (info.keywords || []).slice(0, 3).map(([k]) => `<span class="kw-tag">${k}</span>`).join('');
+        const pct = (total / maxTotal * 100).toFixed(1);
+        return `<div class="catcard" style="animation-delay:${i * .05}s">
+      <div class="catname" style="color:${color}">${cat}</div>
+      <div class="catbar-bg"><div class="catbar" style="width:${pct}%;background:${color};box-shadow:0 0 6px ${color}44"></div></div>
+      <div class="catmeta">${kws}<span style="margin-left:auto">${(info.headlines || []).length} articles</span></div>
+    </div>`;
+      }).join('');
+
+      // headline tabs
+      const tabs = document.getElementById('catTabs');
+      tabs.innerHTML = scored.map(({ cat }, i) =>
+        `<button class="ctab${i === 0 ? ' active' : ''}" onclick="showHeadlines('${cat}',this)">${cat}</button>`
+      ).join('');
+      showHeadlines(scored[0]?.cat, '');
+
+      // sparklines
+      document.getElementById('catSparkEl').innerHTML = scored.slice(0, 7).map(({ cat, total, info, color }) => {
+        const vals = (info.keywords || []).map(([, n]) => n);
+        const path = sparkPath(vals, 78, 22);
+        return `<div class="spark-row">
+      <div class="spark-lbl" style="color:${color}">${cat.substring(0, 13)}</div>
+      <svg width="78" height="22" viewBox="0 0 78 22" style="flex-shrink:0">
+        <path d="${path}" fill="none" stroke="${color}" stroke-width="1.4" opacity=".9"/>
+      </svg>
+      <div class="spark-score">${total.toFixed(1)}</div>
+    </div>`;
+      }).join('');
+
+      // category breakdown bar
+      drawBarChart('trendBar', scored.map(d => ({ cat: d.cat, total: d.total })), 'cat', 'total');
+    }
+
+    function showHeadlines(cat, btn) {
+      if (btn) {
+        document.querySelectorAll('.ctab').forEach(t => t.classList.remove('active'));
+        if (btn instanceof Element) btn.classList.add('active');
+      }
+      const info = insightData[cat];
+      const hls = info?.headlines || [];
+      const el = document.getElementById('headlinesEl');
+      if (!hls.length) { el.innerHTML = '<div class="empty">No headlines</div>'; return; }
+      el.innerHTML = hls.map((h, i) => `<div class="hl" style="animation-delay:${i * .04}s">${h}</div>`).join('');
+    }
+
+    function sparkPath(vals, w, h) {
+      if (!vals || vals.length < 2) return '';
+      const mx = Math.max(...vals), mn = Math.min(...vals), range = mx - mn || 1;
+      const pts = vals.map((v, i) => ({
+        x: (i / (vals.length - 1)) * w,
+        y: h - ((v - mn) / range * (h - 3)) - 1
+      }));
+      let d = `M${pts[0].x},${pts[0].y}`;
+      for (let i = 1; i < pts.length; i++) {
+        const cx = (pts[i - 1].x + pts[i].x) / 2;
+        d += ` C${cx},${pts[i - 1].y} ${cx},${pts[i].y} ${pts[i].x},${pts[i].y}`;
+      }
+      return d;
+    }
+
+    /* ── FETCH ── */
+    async function fetchAll() {
+      const btn = document.getElementById('refreshBtn');
+      btn.textContent = '⟳ SYNCING'; btn.style.opacity = '.6';
+      try {
+        const [tR, iR] = await Promise.all([fetch(`${API}/trends`), fetch(`${API}/insights`)]);
+        if (!tR.ok || !iR.ok) throw 0;
+        const [trends, insights] = await Promise.all([tR.json(), iR.json()]);
+        renderTrends(trends);
+        renderInsights(insights);
+      } catch {
+        // Mock data matching exact API format — remove once API is live
+        const mockTrends = {
+          "Politics": [["term", 0.895], ["grievance", 0.895], ["redressal", 0.895], ["talk", 0.59], ["tiger", 0.59], ["wood", 0.59], ["heard", 0.59], ["arrest", 0.59], ["video", 0.59], ["order", 0.555]],
+          "Other": [["india", 6.97], ["crore", 3.44], ["kapoor", 3.305], ["cost", 2.43], ["dres", 2.415], ["reveal", 2.355], ["office", 2.325], ["chennai", 2.275], ["starr", 2.275], ["delay", 2.22]],
+          "Crime": [["cyber", 0.7], ["nayagan", 0.685], ["tamil", 0.685], ["launche", 0.685], ["probe", 0.685], ["named", 0.685], ["complaint", 0.685], ["report", 0.685], ["haiti", 0.535], ["stampede", 0.535]],
+          "Business": [["april", 0.42], ["nasdaq", 0.42], ["gain", 0.42], ["infla", 0.42], ["million", 0.415], ["trump", 0.415], ["announce", 0.415], ["senator", 0.415], ["probe", 0.415], ["unusual", 0.415]],
+          "Technology": [["tran", 2.0], ["women", 2.0], ["viral", 1.78], ["clavicular", 1.0], ["moment", 1.0], ["spark", 1.0], ["fresh", 1.0], ["conversa", 1.0], ["culture", 1.0], ["payment", 0.78]],
+          "Health": [["aiim", 0.035], ["nosurgery", 0.035], ["brain", 0.035], ["parkinson", 0.035], ["strike", 0.035], ["young", 0.035], ["indian", 0.035]],
+          "Entertainment": [["public", 1.7], ["independence", 1.635], ["priyanka", 1.635], ["chopra", 1.635], ["taimur", 1.635], ["celebritie", 1.635], ["donn", 1.635], ["indian", 1.635], ["tricolor", 1.635], ["netflix", 0.99]],
+          "Sports": [["badminton", 0.62], ["championship", 0.62], ["final", 0.62], ["ayush", 0.62], ["shetty", 0.62], ["india", 0.62], ["giant", 0.62], ["kill", 0.62], ["history", 0.62], ["world", 0.62]]
+        };
+        const mockInsights = {
+          "Politics": { keywords: [["court", 5], ["policy", 4], ["delhi", 3], ["order", 2], ["draft", 1]], headlines: ["Court slams officials, orders crackdown on water hyacinth", "Court quashes life term imposed on juvenile, orders rehearing of case", "Nepal PM meets 17 envoys; says foreign policy based on trust, shared prosperity", "'I was talking to the President': Tiger Woods heard in DUI arrest video", "Terms of Use and Grievance Redressal Policy"] },
+          "Other": { keywords: [["india", 12], ["bengaluru", 9], ["chennai", 7], ["crore", 6], ["interest", 4]], headlines: ["'Hera Pheri 3 is coming': Paresh Rawal dismisses delay reports", "US-Iran War: A daring rescue Hollywood blockbuster is on its way", "Kolkata team unveils fan mural at Rash Behari Avenue", "How US spread a lie to rescue a pilot of a jet shot down in Iran", "AI data centers are causing 'stress' not just to tech companies, but also private insurers"] },
+          "Crime": { keywords: [["kill", 5], ["police", 4], ["arrest", 4], ["delhi", 2], ["bust", 2]], headlines: ["Former Bangladesh Speaker Shirin Sharmin Chowdhury arrested in Dhaka", "Pro-Palestine rally: Over 500 arrested in London for protesting", "2 killed in Russian drone strikes at Ukraine's Odesa", "Haiti stampede: 30 killed at historic Citadelle Laferrière", "'Jana Nayagan' leak row: Tamil Nadu Cyber Crime Wing launches probe"] },
+          "Business": { keywords: [["delhi", 2], ["bust", 2], ["market", 2], ["police", 1], ["gaminglink", 1]], headlines: ["Delhi Police Busts Gaming-Linked Call Centre in Cyber Fraud Racket; 14 Held", "Relief for Delhi's Khan Market eateries sparks enforcement concerns", "$950 million bet before Trump's announcement? US senators urge probe into 'unusual' oil trading", "US stock market today (April 10, 2026): S&P 500, Nasdaq rise on tech gains"] },
+          "Technology": { keywords: [["cyber", 3], ["bust", 2], ["fraud", 2], ["digital", 2], ["payment", 2]], headlines: ["One-hour pause, tighter checks: RBI's plan to tackle rising digital payment fraud", "National highway tolls go fully digital with FASTag, UPI payments", "'Jana Nayagan' leak row: Tamil Nadu Cyber Crime Wing launches probe, 21 named", "Cinematic 'skin room' trend from Margot Robbie's Wuthering Heights is breaking the Internet", "\"Trans women are.....\": Clavicular's viral moment sparks fresh conversation"] },
+          "Health": { keywords: [["aiim", 1], ["nosurgery", 1], ["brain", 1], ["treat", 1], ["parkinson", 1]], headlines: ["AIIMS To Try No-Surgery Brain Treatment as Parkinson's Strikes Younger Indians"] },
+          "Entertainment": { keywords: [["bollywood", 6], ["actor", 3], ["independence", 2], ["priyanka", 2], ["chopra", 2]], headlines: ["Bollywood actors who would be great teachers", "Bollywood actors who resorted to public transport", "Ranveer Singh: Reasons we love the actor", "MBOSE HSLC result 2026 to release tomorrow: Check details here", "Netflix unveils 'VOID', an AI model that can change a movie plot"] },
+          "Sports": { keywords: [["league", 3], ["bournemouth", 1], ["arsenal", 1], ["emirate", 1], ["premi", 1]], headlines: ["Bournemouth stun Arsenal 2-1 at the Emirates to dent Premier League title push", "Ollie Watkins helps Aston Villa defeat Bologna in Europa League", "IGPL unveiled: 10 franchises to feature in new golf league", "Badminton Asia Championships Final Live Score, Ayush Shetty vs Shi Yu Qi"] }
+        };
+        renderTrends(mockTrends);
+        renderInsights(mockInsights);
+      }
+      btn.textContent = '↻ REFRESH'; btn.style.opacity = '1';
+    }
+
+    fetchAll();
+  </script>
+</body>
+
+</html>
